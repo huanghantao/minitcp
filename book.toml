@@ -1,0 +1,10 @@
+[book]
+title = "minitcp：从零手写一个 TCP/IP 协议栈（Go 版）"
+language = "zh-CN"
+src = "."
+
+[output.html]
+default-theme = "light"
+preferred-dark-theme = "navy"
+smart-punctuation = true
+playground = { runnable = false }

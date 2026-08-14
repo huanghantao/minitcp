@@ -1,0 +1,24 @@
+# exp02：给链路注入丢包和延迟，看 TCP 怎么扛
+services:
+  alice:
+    build: .
+    container_name: exp02-alice
+    cap_add:
+      - NET_ADMIN   # 允许 tc netem
+    networks:
+      lan:
+        ipv4_address: 172.21.0.10
+
+  bob:
+    build: .
+    container_name: exp02-bob
+    networks:
+      lan:
+        ipv4_address: 172.21.0.11
+
+networks:
+  lan:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.21.0.0/24

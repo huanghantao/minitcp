@@ -1,0 +1,22 @@
+# exp01：两台容器，一台交换机（bridge 网络），看看它们怎么"第一次说话"
+services:
+  alice:
+    build: .
+    container_name: exp01-alice
+    networks:
+      lan:
+        ipv4_address: 172.20.0.10
+
+  bob:
+    build: .
+    container_name: exp01-bob
+    networks:
+      lan:
+        ipv4_address: 172.20.0.11
+
+networks:
+  lan:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/24

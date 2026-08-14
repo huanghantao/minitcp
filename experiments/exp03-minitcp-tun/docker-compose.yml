@@ -1,0 +1,70 @@
+# Week 8 实验拓扑：
+#
+#   hostA (192.168.1.10)                    hostB (10.0.2.10)
+#      |  net1 (UDP 隧道)                       |  net2 (UDP 隧道)
+#      +------ router (192.168.1.1 / 10.0.2.1) ------+
+#
+# 注意有两层地址：Docker 网络的 172.31.x.x 是"网线"（UDP 隧道的端点），
+# overlay 的 192.168.1.x / 10.0.2.x 才是我们自己协议栈使用的 IP。
+services:
+  router:
+    build:
+      context: ../..
+      dockerfile: experiments/exp03-minitcp-tun/Dockerfile
+    container_name: minitcp-router
+    cap_add:
+      - NET_ADMIN   # 允许 tc netem 注入丢包/延迟
+    command: >
+      minitcp-router
+      -listen1 :5000 -peer1 172.31.0.10:5000 -ip1 192.168.1.1 -mac1 02:00:00:00:10:01
+      -listen2 :5001 -peer2 172.31.1.10:5000 -ip2 10.0.2.1 -mac2 02:00:00:00:20:01
+    networks:
+      net1:
+        ipv4_address: 172.31.0.2
+      net2:
+        ipv4_address: 172.31.1.2
+
+  hostb:
+    build:
+      context: ../..
+      dockerfile: experiments/exp03-minitcp-tun/Dockerfile
+    container_name: minitcp-hostb
+    command: >
+      minitcp-host -mode echo
+      -listen :5000 -peer 172.31.1.2:5001
+      -ip 10.0.2.10 -gateway 10.0.2.1 -mac 02:00:00:00:0b:10 -local-port 80
+    networks:
+      net2:
+        ipv4_address: 172.31.1.10
+    depends_on:
+      - router
+
+  hosta:
+    build:
+      context: ../..
+      dockerfile: experiments/exp03-minitcp-tun/Dockerfile
+    container_name: minitcp-hosta
+    command: >
+      sh -c "sleep 2 && minitcp-host -mode send -v
+      -listen :5000 -peer 172.31.0.2:5000
+      -ip 192.168.1.10 -gateway 192.168.1.1 -mac 02:00:00:00:0a:10
+      -local-port 12345 -remote-ip 10.0.2.10 -remote-port 80
+      -payload 'hello minitcp, from hostA to hostB across our own router'"
+    networks:
+      net1:
+        ipv4_address: 172.31.0.10
+    depends_on:
+      - router
+      - hostb
+
+networks:
+  net1:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.31.0.0/24
+  net2:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.31.1.0/24
